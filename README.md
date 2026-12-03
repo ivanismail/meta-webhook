@@ -16,7 +16,13 @@ so the event can be retried.
 Forwarded message fields map from Meta as follows: `from` from the sender,
 `to` from `metadata.display_phone_number`, `body` from the text or media
 caption, `type` from the message type, `t` from the Unix timestamp, and
-`pushName` from the matching contact profile.
+`pushName` from the matching contact profile. Incoming image, document, video,
+and audio files are downloaded from the Graph API and saved under
+`uploads/whatsapp/<session_id>/<media-type>/`. Their `data.media_url` points to
+the local `/uploads/...` path; the temporary Meta URL is never forwarded.
+Files are validated against the supported MIME types and are limited to 10 MiB
+by default. Set `WHATSAPP_MEDIA_MAX_BYTES` to change the limit. The `uploads`
+directory is served by this Node.js app and should be persisted/backed up.
 
 Account updates match `whatsapp_sessions` by `owner_business_id`, filling rows
 whose `waba_id` is empty and updating rows already associated with that WABA.
@@ -39,6 +45,8 @@ HTTP 409 instead of silently selecting the first number. The API also accepts
 Configure these environment variables before starting the app:
 
 - `WHATSAPP_ACCESS_TOKEN`: WhatsApp Cloud API access token.
+- `WHATSAPP_MEDIA_MAX_BYTES`: optional maximum incoming media size in bytes
+  (defaults to `10485760`, or 10 MiB).
 - `MYSQL_PASSWORD`: password for the MySQL user (may be empty if the account has
   no password).
 - `MYSQL_HOST`, `MYSQL_USER`, `MYSQL_DATABASE`: optional; default to

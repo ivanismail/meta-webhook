@@ -2,12 +2,25 @@ require('dotenv').config();
 // Import Express.js
 const express = require('express');
 const mysql = require('mysql2/promise');
+const path = require('path');
+const {
+  downloadIncomingMedia,
+  MEDIA_TYPES,
+} = require('./utils/media');
 
 // Create an Express app
 const app = express();
 
 // Middleware to parse JSON bodies
 app.use(express.json());
+app.use(
+  '/uploads',
+  express.static(path.join(__dirname, 'uploads'), {
+    dotfiles: 'deny',
+    fallthrough: false,
+    index: false,
+  })
+);
 
 // Set port and verify_token
 const port = process.env.PORT || 3000;
@@ -38,11 +51,30 @@ app.get('/', (req, res) => {
 
 async function forwardMetaMessage(message, metadata, contacts) {
   const [sessions] = await db.execute(
-    'SELECT session_id FROM whatsapp_sessions WHERE phone_number_id = ? LIMIT 1',
+    'SELECT session_id FROM whatsapp_sessions WHERE phone_number_id = ? LIMIT 2',
     [metadata.phone_number_id]
   );
   if (sessions.length === 0 || !sessions[0].session_id) {
     throw new Error(`No session found for phone_number_id ${metadata.phone_number_id}`);
+  }
+  if (sessions.length > 1) {
+    throw new Error(
+      `Multiple sessions found for phone_number_id ${metadata.phone_number_id}`
+    );
+  }
+
+  let mediaUrl;
+  if (MEDIA_TYPES[message.type]) {
+    const media = message[message.type];
+    if (!media?.id) {
+      throw new Error(`Meta ${message.type} message is missing its media ID`);
+    }
+
+    mediaUrl = await downloadIncomingMedia({
+      mediaId: media.id,
+      messageType: message.type,
+      tenantId: sessions[0].session_id,
+    });
   }
 
   const contact = contacts.find((item) => item.wa_id === message.from) || contacts[0];
@@ -65,6 +97,7 @@ async function forwardMetaMessage(message, metadata, contacts) {
       t: Number.isFinite(timestamp) ? timestamp : message.timestamp,
       fromMe: false,
       pushName: contact?.profile?.name ?? null,
+      ...(mediaUrl ? { media_url: mediaUrl } : {}),
     },
   };
 
