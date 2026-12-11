@@ -49,7 +49,7 @@ app.get('/', (req, res) => {
   }
 });
 
-async function forwardMetaMessage(message, metadata, contacts) {
+async function forwardMetaMessage(message, metadata, contacts, outgoing = false) {
   const [sessions] = await db.execute(
     'SELECT session_id FROM whatsapp_sessions WHERE phone_number_id = ? LIMIT 2',
     [metadata.phone_number_id]
@@ -84,7 +84,7 @@ async function forwardMetaMessage(message, metadata, contacts) {
     session: sessions[0].session_id,
     data: {
       from: message.from,
-      to: metadata.display_phone_number,
+      to: outgoing ? message.to : metadata.display_phone_number,
       body:
         message.text?.body ??
         message.image?.caption ??
@@ -95,7 +95,7 @@ async function forwardMetaMessage(message, metadata, contacts) {
         '',
       type: message.type,
       t: Number.isFinite(timestamp) ? timestamp : message.timestamp,
-      fromMe: false,
+      fromMe: outgoing,
       pushName: contact?.profile?.name ?? null,
       ...(mediaUrl ? { media_url: mediaUrl } : {}),
     },
@@ -257,14 +257,17 @@ app.post('/', async (req, res) => {
         }
 
         // ==========================================
-        // 2. INBOUND MESSAGES
+        // 2. INBOUND AND OUTGOING MESSAGE ECHOES
         // ==========================================
-        if (change?.field !== 'messages') continue;
+        const outgoing = change?.field === 'smb_message_echoes';
+        if (change?.field !== 'messages' && !outgoing) continue;
 
         const value = change.value || {};
         const metadata = value.metadata || {};
-        const messages = Array.isArray(value.messages)
-          ? value.messages
+        const messages = Array.isArray(
+          outgoing ? value.message_echoes : value.messages
+        )
+          ? (outgoing ? value.message_echoes : value.messages)
           : [];
         const contacts = Array.isArray(value.contacts)
           ? value.contacts
@@ -285,7 +288,8 @@ app.post('/', async (req, res) => {
           pendingMessages.push({
             message,
             metadata,
-            contacts
+            contacts,
+            outgoing
           });
         }
       }
@@ -305,7 +309,8 @@ app.post('/', async (req, res) => {
       await forwardMetaMessage(
         pendingMessage.message,
         pendingMessage.metadata,
-        pendingMessage.contacts
+        pendingMessage.contacts,
+        pendingMessage.outgoing
       );
     }
 

@@ -5,7 +5,9 @@
 The Meta webhook `POST /` forwards incoming `messages` events to the configured
 application webhook. It looks up `session_id` using the incoming
 `metadata.phone_number_id` in `whatsapp_sessions`. Delivery/read status events
-are acknowledged without forwarding.
+are acknowledged without forwarding. Outgoing messages from another device are
+forwarded from `smb_message_echoes` too, using the recipient as `data.from`,
+`data.type: "out"`, and `data.fromMe: true`.
 
 Set `INBOUND_WEBHOOK_API_KEY` to the API key for the receiver. The receiver URL
 defaults to `https://localhost/api/whatsapp/webhook` and can be
