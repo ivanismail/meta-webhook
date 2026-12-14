@@ -216,6 +216,11 @@ async function downloadIncomingMedia({
     flag: 'wx',
   });
 
+  console.log('[MEDIA DEBUG]', {
+    relativeDirectory,
+    fileName,
+  });
+
   return `/uploads/${relativeDirectory
     .split(path.sep)
     .map(encodeURIComponent)

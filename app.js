@@ -101,6 +101,11 @@ async function forwardMetaMessage(message, metadata, contacts, outgoing = false)
     },
   };
 
+  console.log('[MEDIA DEBUG]', {
+    mediaUrl,
+    payload,
+  });
+
   let response;
   try {
     response = await fetch(inboundWebhookUrl, {
