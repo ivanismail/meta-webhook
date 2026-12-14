@@ -219,7 +219,7 @@ async function downloadIncomingMedia({
   return `/uploads/${relativeDirectory
     .split(path.sep)
     .map(encodeURIComponent)
-    .join('/')}/${encodeURIComponent(fileName)}`;
+    .join('/s')}/${encodeURIComponent(fileName)}`;
 }
 
 module.exports = {
