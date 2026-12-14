@@ -20,8 +20,9 @@ Forwarded message fields map from Meta as follows: `from` from the sender,
 caption, `type` from the message type, `t` from the Unix timestamp, and
 `pushName` from the matching contact profile. Incoming image, document, video,
 and audio files are downloaded from the Graph API and saved under
-`uploads/whatsapp/<session_id>/<media-type>/`. Their `data.media_url` points to
-the local `/uploads/...` path; the temporary Meta URL is never forwarded.
+`uploads/whatsapp/<session_id>/<media-type>/` (`images/` for images).
+Their `data.media_url` points to the matching local `/uploads/...` path; the
+temporary Meta URL is never forwarded.
 Files are validated against the supported MIME types and are limited to 10 MiB
 by default. Set `WHATSAPP_MEDIA_MAX_BYTES` to change the limit. The `uploads`
 directory is served by this Node.js app and should be persisted/backed up.
